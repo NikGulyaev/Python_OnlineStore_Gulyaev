@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Заказ №{{ order.id }}</h1>
+<p>Клиент: {{ order.customer }}</p>
+<p>Дата: {{ order.created_at }}</p>
+<p>Статус: {{ order.get_status_display }}</p>
+<p>Сумма: {{ order.total_amount }} руб.</p>
+
+<h2>Состав заказа</h2>
+<table>
+    <tr><th>Товар</th><th>Кол-во</th><th>Цена</th></tr>
+    {% for item in order.items.all %}
+    <tr>
+        <td>{{ item.product.name }}</td>
+        <td>{{ item.quantity }}</td>
+        <td>{{ item.price }} руб.</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<a href="{% url 'shop:order_list' %}">← К списку заказов</a>
+{% endblock %}

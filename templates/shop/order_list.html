@@ -1,20 +1,18 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Список заказов</title>
-</head>
-<body>
-  <h1>Заказы</h1>
-  <ul>
-    {% for order in orders %}
-      <li>
-        <a href="{% url 'shop:order_detail' order.id %}">Заказ #{{ order.id }}</a>
-        от {{ order.created_at|date:"d.m.Y H:i" }}:
-        {{ order.customer.first_name }} {{ order.customer.last_name }} —
-        {{ order.product.name }} (кол-во: {{ order.quantity }})
-      </li>
-    {% empty %}
-      <li>Заказов пока нет</li>
-    {% endfor %}
-</body>
-</html>
+{% extends 'base.html' %}
+{% block content %}
+<h1>Мои заказы</h1>
+{% if orders %}
+<ul>
+{% for order in orders %}
+    <li>
+        <a href="{% url 'shop:order_detail' order.id %}">
+            Заказ №{{ order.id }}</a>
+        — {{ order.created_at|date:"d.m.Y H:i" }} —
+        {{ order.total_amount }} руб. — {{ order.get_status_display }}
+    </li>
+{% endfor %}
+</ul>
+{% else %}
+<p>Заказов пока нет.</p>
+{% endif %}
+{% endblock %}

@@ -1,35 +1,16 @@
-{% extends "base.html" %}
-{% block title %}{{ product.name }}{% endblock %}
+{% extends 'base.html' %}
 {% block content %}
-<div class="row">
-    <div class="col-md-6">
-        {% if product.image %}
-            <img src="{{ product.image.url }}" class="img-fluid" alt="{{ product.name }}">
-        {% else %}
-            <div class="text-center text-muted">Изображение отсутствует</div>
-        {% endif %}
-    </div>
-    <div class="col-md-6">
-        <h1>{{ product.name }}</h1>
-        <p class="lead">{{ product.price }} руб.</p>
-        <p>{{ product.description }}</p>
+<h1>{{ product.name }}</h1>
+{% if product.image %}
+    <img src="{{ product.image.url }}" alt="{{ product.name }}" width="300">
+{% endif %}
+<p>{{ product.description }}</p>
+<p>Цена: {{ product.price }} руб.</p>
+<p>На складе: {{ product.stock_quantity }} шт.</p>
 
-        {% if product.is_active %}
-            <form method="post" action="{% url 'shop:add_to_cart' %}">
-                {% csrf_token %}
-                <input type="hidden" name="product_id" value="{{ product.id }}">
-                <div class="mb-3">
-                    <label for="quantity" class="form-label">Количество:</label>
-            <input type="number" name="quantity" value="1" min="1" class="form-control" style="width: 100px;">
-        </div>
-        <button type="submit" class="btn btn-success">Добавить в корзину</button>
-            </form>
-        {% else %}
-            <p class="text-danger">Товар временно недоступен</p>
-        {% endif %}
-
-        <hr>
-        <p><strong>Категория:</strong> {{ product.category.name }}</p>
-    </div>
-</div>
+<form method="post" action="{% url 'shop:add_to_cart' product.id %}">
+    {% csrf_token %}
+    <input type="number" name="quantity" value="1" min="1" max="{{ product.stock_quantity }}">
+    <button type="submit">В корзину</button>
+</form>
 {% endblock %}

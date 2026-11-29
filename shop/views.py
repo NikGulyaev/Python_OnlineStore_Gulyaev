@@ -1,151 +1,139 @@
-from django.shortcuts import render, get_object_or_404, redirect #type: ignore
-from django.contrib import messages #type: ignore
-from django.contrib.auth import authenticate, login #type: ignore
-from django.contrib.auth.forms import UserCreationForm #type: ignore
-from .models import Category, Product, Customer, Order, Cart, CartItem
-from .forms import CartForm 
-from users.forms import CustomUserCreationForm
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib import messages
+from django.contrib.auth import authenticate, login
+from django.contrib.auth.decorators import login_required
+from django.db.models import Sum
 
+from .models import Product, Category, Cart, CartItem, Order, OrderItem, Customer
+from users.forms import CustomUserCreationForm
+from .forms import CartForm, OrderForm
 
 
 def home(request):
-    return render(request, 'shop/home.html')  # или другой шаблон
+    return render(request, 'shop/home.html')
 
-# Категории
-def category_list(request):
-    categories = Category.objects.all()
-    context = {'categories': categories}
-    return render(request, 'shop/category_list.html', context)
 
-def category_detail(request, category_id):
-    category = get_object_or_404(Category, id=category_id)
-    products = Product.objects.filter(category=category)
-    context = {
-        'category': category,
-        'products': products
-    }
-    return render(request, 'shop/category_detail.html', context)
-
-# Товары
 def product_list(request):
-    products = Product.objects.select_related('category').all()
-    context = {'products': products}
-    return render(request, 'shop/product_list.html', context)
+    products = Product.objects.all()
+    return render(request, 'shop/product_list.html', {'products': products})
+
 
 def product_detail(request, product_id):
     product = get_object_or_404(Product, id=product_id)
-    context = {'product': product}
-    return render(request, 'shop/product_detail.html', context)
+    return render(request, 'shop/product_detail.html', {'product': product})
 
-# Клиенты
-def customer_list(request):
-    customers = Customer.objects.all()
-    context = {'customers': customers}
-    return render(request, 'shop/customer_list.html', context)
 
-def customer_detail(request, customer_id):
-    customer = get_object_or_404(Customer, id=customer_id)
-    orders = Order.objects.filter(customer=customer).prefetch_related('items__product')
-    context = {
-        'customer': customer,
-        'orders': orders
-    }
-    return render(request, 'shop/customer_detail.html', context)
+def category_list(request):
+    categories = Category.objects.all()
+    return render(request, 'shop/category_list.html', {'categories': categories})
 
-# Заказы
+
+@login_required
+def add_to_cart(request, product_id):
+    if request.method != 'POST':
+        return redirect('shop:product_detail', product_id=product_id)
+
+    product = get_object_or_404(Product, id=product_id)
+    quantity = int(request.POST.get('quantity', 1))
+
+    # требование заказчика: нельзя заказать больше, чем есть на складе
+    if quantity > product.stock_quantity:
+        messages.error(request, f'На складе только {product.stock_quantity} шт.')
+        return redirect('shop:product_detail', product_id=product.id)
+
+    cart, _ = Cart.objects.get_or_create(user=request.user)
+    item, created = CartItem.objects.get_or_create(
+        cart=cart, product=product, defaults={'quantity': quantity})
+    if not created:
+        if item.quantity + quantity > product.stock_quantity:
+            messages.error(request, f'Нельзя добавить больше: на складе всего {product.stock_quantity} шт.')
+            return redirect('shop:cart')
+        item.quantity += quantity
+        item.save()
+
+    messages.success(request, f'{product.name} добавлен в корзину!')
+    return redirect('shop:cart')
+
+
+@login_required
+def cart_view(request):
+    cart, _ = Cart.objects.get_or_create(user=request.user)
+    cart_items = cart.items.all()
+    total = sum(i.quantity * i.product.price for i in cart_items)
+    return render(request, 'shop/cart.html',
+                  {'cart_items': cart_items, 'total': total})
+
+
+@login_required
+def checkout(request):
+    cart, _ = Cart.objects.get_or_create(user=request.user)
+    cart_items = cart.items.all()
+    if not cart_items:
+        messages.info(request, 'Корзина пуста.')
+        return redirect('shop:cart')
+
+    if request.method == 'POST':
+        form = OrderForm(request.POST)
+        if form.is_valid():
+            total = sum(i.quantity * i.product.price for i in cart_items)
+            customer, _ = Customer.objects.get_or_create(
+                email=request.user.email,
+                defaults={'last_name': request.user.last_name,
+                          'first_name': request.user.first_name,
+                          'address': form.cleaned_data['address']},
+            )
+            customer.address = form.cleaned_data['address']
+            customer.save()
+
+            order = Order.objects.create(customer=customer, total_amount=total)
+            for item in cart_items:
+                OrderItem.objects.create(
+                    order=order,
+                    product=item.product,
+                    quantity=item.quantity,
+                    price=item.product.price,
+                )
+                item.product.stock_quantity -= item.quantity
+                item.product.save()
+            cart.items.all().delete()
+            messages.success(request, f'Заказ #{order.id} оформлен!')
+            return redirect('shop:order_detail', order_id=order.id)
+    else:
+        form = OrderForm()
+    return render(request, 'shop/checkout.html', {'form': form, 'cart_items': cart_items})
+
+
+@login_required
 def order_list(request):
-    orders = Order.objects.select_related('customer').prefetch_related('items__product').all()
-    context = {'orders': orders}
-    return render(request, 'shop/order_list.html', context)
+    orders = Order.objects.filter(customer__email=request.user.email)
+    return render(request, 'shop/order_list.html', {'orders': orders})
+
 
 def order_detail(request, order_id):
     order = get_object_or_404(Order, id=order_id)
-    context = {'order': order}
-    return render(request, 'shop/order_detail.html', context)
-
-# Корзина
-def cart_view(request):
-    # Получаем корзину: для авторизованных — по пользователю, для гостей — по сессии
-    if request.user.is_authenticated:
-        cart, created = Cart.objects.get_or_create(user=request.user)
-    else:
-        session_key = request.session.session_key
-        if not session_key:
-            request.session.create()
-            session_key = request.session.session_key
-        cart, created = Cart.objects.get_or_create(session_key=session_key)
-
-    cart_items = cart.items.select_related('product').all()
-    total_price = sum(item.total_price for item in cart_items)
-
-    context = {
-        'cart': cart,
-        'cart_items': cart_items,
-        'total_price': total_price
-    }
-    return render(request, 'shop/cart.html', context)
-
-def add_to_cart(request):
-    if request.method == 'POST':
-        form = CartForm(request.POST)
-        if form.is_valid():
-            product = form.cleaned_data['product']
-            quantity = form.cleaned_data['quantity']
-
-            # Получаем или создаём корзину
-            if request.user.is_authenticated:
-                cart, created = Cart.objects.get_or_create(user=request.user)
-            else:
-                session_key = request.session.session_key
-                if not session_key:
-                    request.session.create()
-                    session_key = request.session.session_key
-                cart, created = Cart.objects.get_or_create(session_key=session_key)
-
-            # Добавляем товар в корзину
-            cart_item, created = CartItem.objects.get_or_create(
-                cart=cart,
-                product=product,
-                defaults={'quantity': quantity}
-            )
-            if not created:
-                cart_item.quantity += quantity
-                cart_item.save()
-
-            messages.success(request, f'{product.name} добавлен в корзину!')
-            return redirect('cart')
-        else:
-            messages.error(request, 'Ошибка в форме. Проверьте корректность данных.')
-    else:
-        form = CartForm()
-
-    return render(request, 'shop/add_to_cart.html', {'form': form})
+    return render(request, 'shop/order_detail.html', {'order': order})
 
 
-#Регистрация
 def register(request):
-    if request.method == "POST":
+    if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
             login(request, user)
-            return redirect('home')
-        else:
-            form = UserCreationForm()
+            messages.success(request, 'Регистрация прошла успешно!')
+            return redirect('shop:home')
     else:
-        form = UserCreationForm()
+        form = CustomUserCreationForm()
     return render(request, 'shop/register.html', {'form': form})
 
 
 def login_view(request):
     if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
-        user = authenticate(request, username=username, password=password)
+        user = authenticate(request,
+                            username=request.POST.get('username'),
+                            password=request.POST.get('password'))
         if user is not None:
             login(request, user)
-            messages.success(request, 'Вы успешно вошли в систему!')
             return redirect('shop:home')
-        else:
-            messages.error(request, 'Неверное имя пользователя или пароль.')
+        messages.error(request, 'Неверное имя пользователя или пароль.')
     return render(request, 'shop/login.html')
