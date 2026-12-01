@@ -1,0 +1,27 @@
+[
+  {
+    "product": "Проект",
+    "category": "Электротовары",
+    "quantity": 3
+  },
+  {
+    "product": "Системный",
+    "category": "Электротовары",
+    "quantity": 7
+  },
+  {
+    "product": "Мобильный телефон",
+    "category": "Электротовары",
+    "quantity": 19
+  },
+  {
+    "product": "Наушники беспроводные",
+    "category": "Электроника",
+    "quantity": 15
+  },
+  {
+    "product": "Чистый код",
+    "category": "Книги",
+    "quantity": 7
+  }
+]
