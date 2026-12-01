@@ -1,13 +1,26 @@
 {% extends 'base.html' %}
+{% block title %}Каталог{% endblock %}
 {% block content %}
-<h1>Каталог</h1>
-<ul>
-{% for product in products %}
-    <li>
-        <a href="{% url 'shop:product_detail' product.id %}">{{ product.name }}</a>
-        — {{ product.price }} руб.
-        (на складе: {{ product.stock_quantity }})
-    </li>
-{% endfor %}
-</ul>
+<h1 class="mb-4">Каталог</h1>
+<div class="row row-cols-1 row-cols-md-3 g-4">
+    {% for product in products %}
+        <div class="col">
+            <div class="card h-100">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <a href="{% url 'shop:product_detail' product.id %}" class="text-decoration-none">
+                            {{ product.name }}
+                        </a>
+                    </h5>
+                    <p class="card-text text-muted">{{ product.description|truncatewords:12 }}</p>
+                    <p class="price mb-1">{{ product.price }} руб.</p>
+                    <p class="text-muted small mb-0">На складе: {{ product.stock_quantity }} шт.</p>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
 {% endblock %}

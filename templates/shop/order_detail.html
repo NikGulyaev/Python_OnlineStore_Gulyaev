@@ -1,22 +1,34 @@
 {% extends 'base.html' %}
+{% block title %}Заказ №{{ order.id }}{% endblock %}
 {% block content %}
-<h1>Заказ №{{ order.id }}</h1>
-<p>Клиент: {{ order.customer }}</p>
-<p>Дата: {{ order.created_at }}</p>
-<p>Статус: {{ order.get_status_display }}</p>
-<p>Сумма: {{ order.total_amount }} руб.</p>
+<h1 class="mb-3">Заказ №{{ order.id }}</h1>
+<div class="card mb-4">
+    <div class="card-body">
+        <p class="mb-1">Клиент: {{ order.customer }}</p>
+        <p class="mb-1">Дата: {{ order.created_at|date:"d.m.Y H:i" }}</p>
+        <p class="mb-1">Статус: <span class="badge bg-secondary">{{ order.get_status_display }}</span></p>
+        <p class="mb-0">Сумма: <span class="price">{{ order.total_amount }} руб.</span></p>
+    </div>
+</div>
 
-<h2>Состав заказа</h2>
-<table>
-    <tr><th>Товар</th><th>Кол-во</th><th>Цена</th></tr>
-    {% for item in order.items.all %}
-    <tr>
-        <td>{{ item.product.name }}</td>
-        <td>{{ item.quantity }}</td>
-        <td>{{ item.price }} руб.</td>
-    </tr>
-    {% endfor %}
+<h2 class="h4 mb-3">Состав заказа</h2>
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Товар</th>
+            <th>Кол-во</th>
+            <th>Цена</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in order.items.all %}
+            <tr>
+                <td>{{ item.product.name }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.price }} руб.</td>
+            </tr>
+        {% endfor %}
+    </tbody>
 </table>
-
-<a href="{% url 'shop:order_list' %}">← К списку заказов</a>
+<a href="{% url 'shop:order_list' %}" class="btn btn-outline-primary">← К списку заказов</a>
 {% endblock %}

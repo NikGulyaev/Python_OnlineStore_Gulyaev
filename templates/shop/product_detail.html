@@ -1,16 +1,30 @@
 {% extends 'base.html' %}
+{% block title %}{{ product.name }}{% endblock %}
 {% block content %}
-<h1>{{ product.name }}</h1>
-{% if product.image %}
-    <img src="{{ product.image.url }}" alt="{{ product.name }}" width="300">
-{% endif %}
-<p>{{ product.description }}</p>
-<p>Цена: {{ product.price }} руб.</p>
-<p>На складе: {{ product.stock_quantity }} шт.</p>
+<div class="row g-4">
+    <div class="col-md-5">
+        {% if product.image %}
+            <img src="{{ product.image.url }}" class="img-fluid rounded" alt="{{ product.name }}">
+        {% else %}
+            <div class="bg-secondary-subtle rounded" style="height: 320px;"></div>
+        {% endif %}
+    </div>
+    <div class="col-md-7">
+        <h1 class="mb-3">{{ product.name }}</h1>
+        <p class="text-muted">{{ product.description }}</p>
+        <p class="price fs-4">{{ product.price }} руб.</p>
+        <p class="text-muted">На складе: {{ product.stock_quantity }} шт.</p>
 
-<form method="post" action="{% url 'shop:add_to_cart' product.id %}">
-    {% csrf_token %}
-    <input type="number" name="quantity" value="1" min="1" max="{{ product.stock_quantity }}">
-    <button type="submit">В корзину</button>
-</form>
+        {% if product.stock_quantity > 0 %}
+            <form method="post" action="{% url 'shop:add_to_cart' product.id %}" class="d-flex align-items-center gap-2">
+                {% csrf_token %}
+                <input type="number" name="quantity" value="1" min="1" max="{{ product.stock_quantity }}"
+                       class="form-control" style="max-width: 90px;">
+                <button type="submit" class="btn btn-primary">В корзину</button>
+            </form>
+        {% else %}
+            <p class="text-danger">Товара нет в наличии.</p>
+        {% endif %}
+    </div>
+</div>
 {% endblock %}
