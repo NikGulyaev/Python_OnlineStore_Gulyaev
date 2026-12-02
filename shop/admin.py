@@ -1,5 +1,7 @@
 from django.contrib import admin
-from .models import Category, Product, Customer, Cart, CartItem, Order, OrderItem, StockBalance
+
+from .models import (Cart, CartItem, Category, Customer, Order, OrderItem,
+                     Product, StockBalance)
 
 admin.site.register(Category)
 admin.site.register(Product)

@@ -6,14 +6,16 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('shop', '0002_initial'),
+        ("shop", "0002_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='order',
-            name='total_amount',
-            field=models.DecimalField(decimal_places=2, default=0, max_digits=10, verbose_name='Сумма заказа'),
+            model_name="order",
+            name="total_amount",
+            field=models.DecimalField(
+                decimal_places=2, default=0, max_digits=10, verbose_name="Сумма заказа"
+            ),
             preserve_default=False,
         ),
     ]
